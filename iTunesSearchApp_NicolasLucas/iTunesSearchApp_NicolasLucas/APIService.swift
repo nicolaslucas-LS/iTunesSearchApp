@@ -16,10 +16,9 @@ struct APIService{
         
         do{
             let (data, response) = try await URLSession.shared.data(from: trackURL)
-            let json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
             let welcome = try JSONDecoder().decode(Welcome.self, from: data)
             	
-            var tracks: [Track] = welcome.results
+            let tracks: [Track] = welcome.results
             
             return tracks
         } catch{

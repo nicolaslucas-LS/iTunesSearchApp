@@ -2,46 +2,74 @@ import SwiftUI
 
 struct SongListView: View {
     
-    @Environment(TrackStore.self) private var trackStore
+    @Environment(SongStore.self) private var songStore
     
-    @State private var searchText = ""
+    @State private var songSearchText = ""
     var body: some View {
-        @State var searchState = trackStore.state
+        @State var songSearchState = songStore.state
+        
         NavigationStack {
-            switch (searchState){
-                case .loaded(let tracks):
-                    List{
-                        ForEach(tracks, id: \.id){ track in
-                            NavigationLink(destination: SwiftUIView()) {
+            switch (songSearchState){
+            case .loaded(let songs):
+                List{
+                    if songs.isEmpty {
+                        Text("No results found, please try again.")
+                    } else {
+                        ForEach(songs, id: \.id){ song in
+                            NavigationLink(destination: SongDetailsView(song: song)) {
                                 HStack {
-                                    Image(systemName: "photo")
+                                    if ((song.artworkUrl100) != nil){
+                                        AsyncImage(url: URL(string: song.artworkUrl100!)){phase in
+                                            if let image = phase.image {
+                                                image.resizable()
+                                                    .frame(width: 128, height: 128)
+                                                    .cornerRadius(3.0)
+                                            } else if phase.error != nil {
+                                                Image(systemName: "photo").resizable()
+                                                    .frame(width: 128, height: 128)
+                                                    .cornerRadius(3.0)
+                                            } else {
+                                                ProgressView().progressViewStyle(.circular)
+                                            }
+                                        }
+                                    } else {
+                                        Image(systemName: "photo").resizable()
+                                            .frame(width: 128, height: 128)
+                                            .cornerRadius(3.0)
+                                    }
                                     VStack(alignment: .leading) {
-                                        Text(track.trackName!)
+                                        Text(song.trackName).foregroundStyle(.primary)
+                                        Text(song.artistName ?? "Unknown Artist")
+                                            .foregroundStyle(.secondary)
+                                        Text(song.collectionName ?? "No Collection").foregroundStyle(.tertiary)
                                     }
                                 }
                             }
                         }
                     }
-                    .navigationTitle("Rooms")
-                    .searchable(text: $searchText, prompt: "Search for a song...")
-                    .onSubmit(of: .search) { trackStore.searchTracks(search: searchText, type: "song")}
-                case .idle:
-                    List{
-
-                    }
-                    .navigationTitle("Rooms")
-                    .searchable(text: $searchText, prompt: "Search for a song...")
-                    .onSubmit(of: .search) { trackStore.searchTracks(search: searchText, type: "song")}
-                case .loading:
-                    Text("Loading...")
-                    
-                case .error(let error):
-                    Text(error)
                 }
+                .navigationTitle("Song Explorer")
+                .searchable(text: $songSearchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search for a song...")
+                .onSubmit(of: .search) { songStore.searchSongs(search: songSearchText)}
+            case .idle:
+                Spacer(minLength: 50)
+                Text("Start searching for songs to play!")
+                List{
+
+                }
+                .navigationTitle("Song Explorer")
+                .searchable(text: $songSearchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search for a song...")
+                .onSubmit(of: .search) { songStore.searchSongs(search: songSearchText)}
+            case .loading:
+                ProgressView().progressViewStyle(.circular)
+                
+            case .error(let error):
+                Text(error)
+            }
         }
     }
 }
 
 #Preview {
-    SongListView().environment(TrackStore())
+    SongListView().environment(SongStore())
 }
